@@ -61,6 +61,11 @@ enum NotchMarketsSupport {
     static let defaultSymbols = ["AAPL", "NVDA", "MSFT", "BTC-USD"]
     static let defaultFeed = "https://www.cnbc.com/id/100003114/device/rss/rss.html"
     static let rotationRange = 3.0...30.0
+    /// Wider than a watch's: a ticker, a price and a change side by side.
+    static let stripWingRange: ClosedRange<CGFloat> = 56...190
+
+    /// Smaller than a timer's reading, so a whole quote fits beside the camera.
+    static func stripTextSize(height: CGFloat) -> CGFloat { max(9, min(13, height - 8)) }
     static let defaultRotation = 6.0
     static let maximumSymbols = 24
     static let maximumHeadlines = 20

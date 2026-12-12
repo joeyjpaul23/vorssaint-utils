@@ -60,7 +60,7 @@ struct NotchMarketsStrip: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var geometry: NotchGeometry { displayGeometry ?? service.compactActivityGeometry }
-    private var textSize: CGFloat { NotchTimerSupport.stripTextSize(height: geometry.compactActivityContentHeight) }
+    private var textSize: CGFloat { NotchMarketsSupport.stripTextSize(height: geometry.compactActivityContentHeight) }
     private var textInset: CGFloat { geometry.compactActivityEdgeInset(boxHeight: textSize * 0.72, radius: 0) }
     private var lineInset: CGFloat { geometry.compactActivityEdgeInset(boxHeight: textSize, radius: 0) }
 
@@ -88,6 +88,7 @@ struct NotchMarketsStrip: View {
                             .transition(reduceMotion ? .opacity : .push(from: .bottom))
                     }
                 }
+                .padding(.leading, NotchTimerSupport.stripCameraGap)
                 .padding(.trailing, textInset)
                 .frame(width: geometry.compactActivityWingWidth, alignment: .trailing)
                 .clipped()
@@ -111,13 +112,25 @@ struct NotchMarketsReading: View {
     let size: CGFloat
     var stale = false
 
+    /// Where the room is short, as when menus crowd the island, the reading
+    /// gives up its ticker, then its price, rather than run under the camera.
     var body: some View {
         let reading = NotchMarketsSupport.stripReading(quote)
-        (Text(reading.symbol + " ").foregroundColor(.white.opacity(0.6))
-            + Text(reading.price + " ").foregroundColor(.white.opacity(stale ? 0.55 : 1))
-            + Text(reading.change).foregroundColor(NotchMarketsPalette.tint(quote.rising).opacity(stale ? 0.55 : 1)))
+        ViewThatFits(in: .horizontal) {
+            line(symbol: reading.symbol, price: reading.price, change: reading.change)
+            line(symbol: nil, price: reading.price, change: reading.change)
+            line(symbol: reading.symbol, price: nil, change: reading.change)
+            line(symbol: nil, price: nil, change: reading.change)
+        }
+    }
+
+    private func line(symbol: String?, price: String?, change: String) -> some View {
+        let symbolText = symbol.map { Text($0 + " ").foregroundColor(.white.opacity(0.6)) } ?? Text("")
+        let priceText = price.map { Text($0 + " ").foregroundColor(.white.opacity(stale ? 0.55 : 1)) } ?? Text("")
+        return (symbolText + priceText
+            + Text(change).foregroundColor(NotchMarketsPalette.tint(quote.rising).opacity(stale ? 0.55 : 1)))
             .font(.system(size: size, weight: .medium)).monospacedDigit()
-            .lineLimit(1).minimumScaleFactor(0.75)
+            .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
     }
 }

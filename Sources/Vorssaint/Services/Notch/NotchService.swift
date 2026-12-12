@@ -757,7 +757,7 @@ final class NotchService: ObservableObject {
         case .agents: return geometry.compactAgentGeometry(wing: agentStripWing(in: geometry))
         case .watch: return geometry.compactWatchGeometry(wing: watchStripWing(in: geometry))
         // A mark on the left and a reading on the right, as a watch's.
-        case .markets: return geometry.compactWatchGeometry(wing: marketsStripWing(in: geometry))
+        case .markets: return geometry.compactMarketsGeometry(wing: marketsStripWing(in: geometry))
         case .calendar:
             let showsJoin = calendarStripShowsJoin
             let wing = calendarStripWing(for: companion, in: geometry, showsJoin: showsJoin)
@@ -785,14 +785,15 @@ final class NotchService: ObservableObject {
     /// Wide enough for the longest reading in the watchlist, so the island
     /// keeps its size while the tickers take turns.
     private func marketsStripWing(in geometry: NotchGeometry) -> CGFloat {
-        let provisional = geometry.compactWatchGeometry(wing: NotchWatchSupport.stripWingRange.lowerBound)
-        let size = NotchTimerSupport.stripTextSize(height: provisional.compactActivityContentHeight)
+        let provisional = geometry.compactMarketsGeometry(wing: NotchMarketsSupport.stripWingRange.lowerBound)
+        let size = NotchMarketsSupport.stripTextSize(height: provisional.compactActivityContentHeight)
         let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .medium)
         let reading = NotchMarketsService.shared.orderedQuotes.map {
             (NotchMarketsSupport.stripText($0) as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
         }.max() ?? 0
         let inset = provisional.compactActivityEdgeInset(boxHeight: size * 0.72, radius: 0)
-        return reading + inset + NotchTimerSupport.stripCameraGap
+        // The reading keeps the camera gap on both sides of its wing.
+        return reading + inset + NotchTimerSupport.stripCameraGap * 2
     }
 
     private func keepAwakeStripWing(in geometry: NotchGeometry) -> CGFloat {

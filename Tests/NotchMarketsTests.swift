@@ -150,6 +150,10 @@ enum NotchMarketsTests {
                      "prices come last of all")
         suite.expect(NotchCompactActivity.markets.module == .markets && NotchModule.markets.shortcutKey == "k",
                      "the strip opens its own page")
+        suite.expect(NotchMarketsSupport.stripTextSize(height: 30) == 13 && NotchMarketsSupport.stripTextSize(height: 14) == 9,
+                     "the strip's text stays small enough for a whole quote beside the camera")
+        suite.expect(NotchMarketsSupport.stripWingRange.upperBound > NotchWatchSupport.stripWingRange.upperBound,
+                     "a quote gets a wider wing than a watched reading")
         let keys = NotchModule.allCases.map(\.shortcutKey)
         suite.expect(Set(keys).count == keys.count, "every page keeps its own shortcut key")
     }
