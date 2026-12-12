@@ -429,7 +429,7 @@ private struct NotchCapsuleCompanionMark: View {
                     NotchCapsuleCalendarStrip.clockMark(countdown, now: context.date)
                 }
             }
-        case .timer, .keepAwake, .watch:
+        case .timer, .keepAwake, .watch, .markets:
             EmptyView()
         }
     }
@@ -776,5 +776,45 @@ struct NotchCapsuleCaptureStrip: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// Markets on a display without a camera housing: the day's line, then
+/// the ticker's reading, in a capsule sized for the longest one.
+struct NotchCapsuleMarketsStrip: View {
+    @ObservedObject var service: NotchService
+    let size: CGSize
+    var displayGeometry: NotchGeometry? = nil
+    @ObservedObject private var markets = NotchMarketsService.shared
+    @ObservedObject private var l10n = L10n.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let geometry = displayGeometry ?? service.geometry
+        let quote = markets.stripQuote
+        Button { service.openActivity(.markets) } label: {
+            NotchCapsuleRow(size: size, geometry: geometry) {
+                HStack(spacing: CapsuleLayout.spacing) {
+                    if let quote {
+                        NotchMarketsSparkline(values: quote.closes, baseline: quote.previousClose,
+                                              rising: quote.rising, lineWidth: 1.2, showsBaseline: false)
+                            .frame(width: CapsuleLayout.symbolWidth, height: CapsuleLayout.symbolSize)
+                        NotchMarketsReading(quote: quote, size: CapsuleLayout.levelFont.pointSize,
+                                            stale: markets.failures[quote.symbol] != nil)
+                            .id(quote.symbol)
+                            .transition(reduceMotion ? .opacity : .push(from: .bottom))
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .clipped()
+                .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.45), value: quote?.symbol)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(FeatureStrings.notchMarkets(l10n.language).title)
+        .accessibilityValue(quote.map { "\($0.name), \(NotchMarketsSupport.stripText($0))" } ?? "")
+        .accessibilityHint(FeatureStrings.notch(l10n.language).open)
     }
 }

@@ -941,6 +941,12 @@ enum DefaultsKey {
     static let notchWatchEnabled = "notchWatchEnabled"
     static let notchWatchSound = "notchWatchSound"
     static let notchWatchCondition = "notchWatchCondition"
+    static let notchMarketsEnabled = "notchMarketsEnabled"
+    static let notchMarketsInIsland = "notchMarketsInIsland"
+    static let notchMarketsSymbols = "notchMarketsSymbols"
+    static let notchMarketsRotation = "notchMarketsRotation"
+    static let notchMarketsShowsNews = "notchMarketsShowsNews"
+    static let notchMarketsFeed = "notchMarketsFeed"
     static let notchCalendarEnabled = "notchCalendarEnabled"
     static let notchCalendarCountdown = "notchCalendarCountdown"
     static let notchCalendarCountdownLead = "notchCalendarCountdownLead" // minutes before a start, chosen events included
@@ -1602,6 +1608,10 @@ enum Defaults {
         DefaultsKey.notchWatchEnabled: true,
         DefaultsKey.notchWatchSound: true,
         DefaultsKey.notchWatchCondition: NotchWatchCondition.changes.rawValue,
+        DefaultsKey.notchMarketsEnabled: true,
+        DefaultsKey.notchMarketsInIsland: true,
+        DefaultsKey.notchMarketsRotation: NotchMarketsSupport.defaultRotation,
+        DefaultsKey.notchMarketsShowsNews: true,
         DefaultsKey.notchEnabled: false,
         DefaultsKey.notchDisplay: NotchDisplay.automatic.rawValue,
         DefaultsKey.notchSilhouette: NotchSilhouette.capsule.rawValue,

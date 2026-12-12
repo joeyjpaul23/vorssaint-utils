@@ -622,6 +622,10 @@ final class NotchService: ObservableObject {
         NotchKeepAwakeSupport.showsActivity() && KeepAwakeManager.shared.isActive
     }
 
+    var hasMarketsActivity: Bool {
+        NotchMarketsSupport.showsActivity() && NotchMarketsService.shared.stripQuote != nil
+    }
+
     var compactActivity: NotchCompactActivity? {
         // A new song waiting for its notice is not drawn yet.
         activitySelection.current(available: awaitsTrackNotice ? compactActivities.filter { $0 != .music } : compactActivities)
@@ -630,7 +634,8 @@ final class NotchService: ObservableObject {
     var compactActivities: [NotchCompactActivity] {
         NotchSupport.compactActivities(timer: hasTimerActivity, watch: hasWatchActivity, downloads: hasDownloadActivity,
                                       agents: hasAgentActivity, calendar: hasCalendarActivity,
-                                      music: hasMusicActivity, keepAwake: hasKeepAwakeActivity)
+                                      music: hasMusicActivity, keepAwake: hasKeepAwakeActivity,
+                                      markets: hasMarketsActivity)
     }
 
     var showsCompactActivityPicker: Bool {
@@ -751,6 +756,8 @@ final class NotchService: ObservableObject {
             return geometry.compactDownloadGeometry(wing: NotchDownloadSupport.compactWing(for: name, in: geometry))
         case .agents: return geometry.compactAgentGeometry(wing: agentStripWing(in: geometry))
         case .watch: return geometry.compactWatchGeometry(wing: watchStripWing(in: geometry))
+        // A mark on the left and a reading on the right, as a watch's.
+        case .markets: return geometry.compactWatchGeometry(wing: marketsStripWing(in: geometry))
         case .calendar:
             let showsJoin = calendarStripShowsJoin
             let wing = calendarStripWing(for: companion, in: geometry, showsJoin: showsJoin)
@@ -771,6 +778,19 @@ final class NotchService: ObservableObject {
             : (watch.headline as NSString).size(withAttributes: [
                 .font: NSFont.monospacedDigitSystemFont(ofSize: size, weight: .medium)
             ]).width.rounded(.up)
+        let inset = provisional.compactActivityEdgeInset(boxHeight: size * 0.72, radius: 0)
+        return reading + inset + NotchTimerSupport.stripCameraGap
+    }
+
+    /// Wide enough for the longest reading in the watchlist, so the island
+    /// keeps its size while the tickers take turns.
+    private func marketsStripWing(in geometry: NotchGeometry) -> CGFloat {
+        let provisional = geometry.compactWatchGeometry(wing: NotchWatchSupport.stripWingRange.lowerBound)
+        let size = NotchTimerSupport.stripTextSize(height: provisional.compactActivityContentHeight)
+        let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .medium)
+        let reading = NotchMarketsService.shared.orderedQuotes.map {
+            (NotchMarketsSupport.stripText($0) as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
+        }.max() ?? 0
         let inset = provisional.compactActivityEdgeInset(boxHeight: size * 0.72, radius: 0)
         return reading + inset + NotchTimerSupport.stripCameraGap
     }
@@ -1216,6 +1236,11 @@ final class NotchService: ObservableObject {
                 NotchKeepAwakeSupport.compactText(until: $0, now: Date(), locale: Locale(identifier: language.rawValue))
             }
             return layout.keepAwakeSurface(reading: reading, geometry: geometry)
+        case .markets:
+            // The longest reading, so the capsule keeps its size as tickers rotate.
+            let widest = NotchMarketsService.shared.orderedQuotes.map { NotchMarketsSupport.stripText($0) }
+                .max { layout.width($0, font: layout.levelFont) < layout.width($1, font: layout.levelFont) } ?? ""
+            return layout.watchSurface(reading: widest, thumbnail: false, geometry: geometry)
         }
     }
 
@@ -1295,6 +1320,7 @@ final class NotchService: ObservableObject {
         NotchNotificationService.shared.syncWithPreferences()
         NotchAudioLevelService.shared.syncWithPreferences()
         AgentUsageService.shared.syncWithPreferences()
+        NotchMarketsService.shared.syncWithPreferences()
         followsPointer = displayPreference == .pointer || displayPreference == .all
         showsOnAllDisplays = displayPreference == .all
         updateFullscreenDisplays()
@@ -1306,7 +1332,7 @@ final class NotchService: ObservableObject {
         NotchAccessoryService.shared.syncWithPreferences()
         let signature = NotchEvent.allCases.map { String(NotchSupport.routes($0)) }.joined()
             + NotchSupport.idleContent().rawValue + String(NotchSupport.watchesMusicActivity())
-            + String(NotchKeepAwakeSupport.showsActivity())
+            + String(NotchKeepAwakeSupport.showsActivity()) + String(NotchMarketsSupport.showsActivity())
             + modules.map(\.rawValue).joined()
             + String(AppFeature.fanControl.isAvailable)
             + String(NotchSupport.routesShelf()) + String(NotchSupport.revealsShelfDrag())
@@ -1385,6 +1411,7 @@ final class NotchService: ObservableObject {
         NotchLyricsService.shared.stop()
         NotchFileToolsService.shared.stop()
         AgentUsageService.shared.stop()
+        NotchMarketsService.shared.stop()
         guard running else { return }
         running = false
         NotchTimerService.shared.stop()
@@ -4759,6 +4786,18 @@ final class NotchService: ObservableObject {
             let watch = NotchWatchService.shared
             Publishers.CombineLatest3(watch.$state.removeDuplicates(), watch.$headline.removeDuplicates(),
                                       watch.$preview.map { $0 != nil }.removeDuplicates())
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in
+                    self?.syncMenuSpaceMonitoring()
+                    self?.objectWillChange.send()
+                    self?.refreshPresentation()
+                }.store(in: &subscriptions)
+        }
+        if modules.contains(.markets) {
+            // The strip appears with the first quote, rotates, and resizes
+            // when the watchlist's longest reading changes.
+            let markets = NotchMarketsService.shared
+            Publishers.CombineLatest(markets.$stripSymbol.removeDuplicates(), markets.$quotes)
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] _ in
                     self?.syncMenuSpaceMonitoring()

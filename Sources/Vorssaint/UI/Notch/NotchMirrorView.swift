@@ -54,11 +54,13 @@ struct NotchMirrorView: View {
             case .calendar: NotchCapsuleCalendarStrip(service: service, size: size, displayGeometry: geometry)
             case .music: NotchCapsuleMusicStrip(service: service, size: size, displayGeometry: geometry)
             case .keepAwake: NotchCapsuleKeepAwakeStrip(service: service, size: size, displayGeometry: geometry)
+            case .markets: NotchCapsuleMarketsStrip(service: service, size: size, displayGeometry: geometry)
             }
         } else {
             switch activity {
             case .timer: NotchTimerStrip(service: service, displayGeometry: mirror.strip)
             case .watch: NotchWatchStrip(service: service, displayGeometry: mirror.strip)
+            case .markets: NotchMarketsStrip(service: service, displayGeometry: mirror.strip)
             case .downloads: NotchDownloadStrip(service: service, displayGeometry: mirror.strip)
             case .agents: NotchAgentStrip(service: service, displayGeometry: mirror.strip)
             case .calendar: NotchCalendarStrip(service: service, displayGeometry: mirror.strip)
